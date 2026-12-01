@@ -261,6 +261,7 @@ public:
     pEObj = instance.addEObj( "Hiddendoor", 2000217, 3653517, 3280959, 4, { 59.000000f, 32.000000f, -35.000000f }, 1.000000f, -2.007129f, 0 );
     pEObj->addCollisionBox( { 0.000000, 7.016666, 0.053328 }, { 0.000000, -0.000000, 0.000000 }, 8.800000, 7.718333, 0.738304 );
     pEObj->setCollisionEnabled( true );
+    pEObj->toggleNameHidden( true );
 
     pEObj = instance.addEObj( "Rambadedoor", 2000225, 3653865, 3281037, 4, { -35.299999f, 24.000000f, 60.799999f }, 1.000000f, -2.007129f, 0 );
     pEObj->addCollisionBox( { 0.000000, 5.043749, 0.000000 }, { 0.000000, -0.000000, 0.000000 }, 7.260001, 5.795626, 0.300003 );
@@ -610,19 +611,7 @@ public:
       if( name != "Unnaturalripples" && name != "Unnaturalripples_1" && name != "Unnaturalripples_2" && name != "Unnaturalripples_3" )
         return;
 
-      auto anim = eobj.getAnimation();
-
-
-      constexpr uint32_t GRATE_PHASE_STOP_BUBBLE = 3;
-
-      constexpr uint32_t ANIMFLAG_OPEN_GRATE = 0x01;
-      constexpr uint32_t ANIMFLAG_CLOSE_GRATE = 0x02;
-      constexpr uint32_t ANIMFLAG_BUBBLE = 0x04;
-      constexpr uint32_t ANIMFLAG_STOP_BUBBLE = 0x08;
-
       auto pTimeline = pEncounter->getTimelinePack();
-
-      // todo: map the correct eobj to the guard bnpc
 
       // handle ripples talk. only play the action if bubbling
       if( pTimeline->isPhaseActive( name, "Bubbles" ) )
@@ -667,6 +656,7 @@ public:
       }
       else if( val == ENCOUNTER_DENN )
       {
+        // todo: play cutscene 175
         instance.getEObjByName( "Shortcut" )->setPermissionInvisibility( 0 );
         instance.getEncounter( "Denn" )->init();
       }
@@ -702,6 +692,25 @@ public:
         player.updateQuest( quest.value() );
       }
     }
+  }
+
+  void onEnterMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId ) override
+  {
+    // sastasha boss room layer instance object id
+    if( layoutId == 4069552 )
+    {
+      auto pEncounter = instance.getEncounter( "Denn" );
+      if( pEncounter && pEncounter->getStatus() == EncounterStatus::UNINITIALIZED )
+      {
+        instance.setCustomVar( Variables::CurrEncounterId, ENCOUNTER_DENN );
+      }
+    }
+    playerMgr().sendDebug( player, "Entered MapRange {}", layoutId );
+  }
+
+  void onExitMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId ) override
+  {
+    playerMgr().sendDebug( player, "Exited MapRange {}", layoutId );
   }
 
 };

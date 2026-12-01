@@ -200,7 +200,7 @@ void EventObject::spawn( PlayerPtr pTarget )
   auto eobjStatePacket = makeZonePacket< FFXIVIpcCreateObject >( getId(), pTarget->getId() );
   eobjStatePacket->data().Index = spawnIndex;
   eobjStatePacket->data().Kind = getObjKind();
-  eobjStatePacket->data().Flag = getState();
+  eobjStatePacket->data().Flag = m_nameHidden ? 0xFF : 0;
   eobjStatePacket->data().BaseId = getBaseId();
   eobjStatePacket->data().LayoutId = getInstanceId();
   eobjStatePacket->data().BindLayoutId = getBoundInstanceId();

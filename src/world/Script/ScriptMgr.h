@@ -150,6 +150,10 @@ namespace Sapphire::Scripting
 
     bool onDutyComplete( QuestBattle& instance, Entity::Player& player );
 
+    bool onEnterMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId );
+
+    bool onExitMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId );
+
     bool loadDir( const std::string& dirname, std::set< std::string >& files, const std::string& ext );
 
     NativeScriptMgr& getNativeScriptHandler();

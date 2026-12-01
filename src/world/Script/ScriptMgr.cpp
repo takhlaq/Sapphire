@@ -1064,3 +1064,68 @@ bool Sapphire::Scripting::ScriptMgr::onSay( Sapphire::Entity::Player& player, ui
   }
   return false;
 }
+
+bool Sapphire::Scripting::ScriptMgr::onEnterMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId )
+{
+  if( auto pInstance = teri.getAsInstanceContent() )
+  {
+    auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::InstanceContentScript >( pInstance->getDirectorId() );
+    if( script )
+    {
+      script->onEnterMapRange( *pInstance, player, layoutId );
+      return true;
+    }
+  }
+  else if( auto pQuestBattle = teri.getAsQuestBattle() )
+  {
+    auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::QuestBattleScript >( pQuestBattle->getDirectorId() );
+    if( script )
+    {
+      script->onEnterMapRange( *pQuestBattle, player, layoutId );
+      return true;
+    }
+  }
+  else
+  {
+    auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::ZoneScript >( teri.getTerritoryTypeId() );
+    if( script )
+    {
+      script->onEnterMapRange( teri, player, layoutId );
+      return true;
+    }
+  }
+  return false;
+}
+
+
+bool Sapphire::Scripting::ScriptMgr::onExitMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId )
+{
+  if( auto pInstance = teri.getAsInstanceContent() )
+  {
+    auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::InstanceContentScript >( pInstance->getDirectorId() );
+    if( script )
+    {
+      script->onExitMapRange( *pInstance, player, layoutId );
+      return true;
+    }
+  }
+  else if( auto pQuestBattle = teri.getAsQuestBattle() )
+  {
+    auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::QuestBattleScript >( pQuestBattle->getDirectorId() );
+    if( script )
+    {
+      script->onExitMapRange( *pQuestBattle, player, layoutId );
+      return true;
+    }
+  }
+  else
+  {
+    auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::ZoneScript >( teri.getTerritoryTypeId() );
+    if( script )
+    {
+      script->onExitMapRange( teri, player, layoutId );
+      return true;
+    }
+  }
+  return false;
+}

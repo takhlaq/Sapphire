@@ -3957,8 +3957,8 @@ namespace Excel
     uint32_t LayoutId;
     uint32_t Param0;
     uint32_t Param1;
-    uint8_t TriggerIn;
-    uint8_t TriggerOut;
+    uint32_t TriggerIn;
+    uint32_t TriggerOut;
     int8_t padding0[2];
   };
 

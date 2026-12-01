@@ -59,6 +59,8 @@ namespace Sapphire
 
     std::unordered_map< uint32_t, std::shared_ptr< Common::BNpcCacheEntry > > m_bNpcBaseMap;
 
+    std::unordered_map< uint32_t, std::set< uint32_t > > m_gimmickRectInsideMap;
+
     Common::Weather m_currentWeather;
     Common::Weather m_weatherOverride;
     std::map< uint8_t, int32_t > m_weatherRateMap;

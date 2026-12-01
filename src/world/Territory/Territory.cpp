@@ -47,6 +47,10 @@
 #include <Navi/NaviMgr.h>
 #include "Math/CalcStats.h"
 
+#include <Territory/InstanceObjectCache.h>
+
+#include <datReader/DatCategories/bg/lgb.h>
+
 #include <nlohmann/json.hpp>
 
 using namespace Sapphire;
@@ -619,10 +623,82 @@ bool Territory::update( uint64_t tickCount )
     m_lastActivityTime = tickCount;
 
   // todo: probably a separate list for bnpcs?
-  for( const auto& [ ownerId, pArea ] : m_playerAreaObjects )
+  auto tmpAreaObjects = m_playerAreaObjects;
+  for( const auto& [ ownerId, pArea ] : tmpAreaObjects )
   {
     if( m_playerMap.find( ownerId ) == m_playerMap.end() )
       removeActor( pArea );
+  }
+
+  // handle map range gimmick enter/exit
+  {
+    auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
+    auto newRects = std::unordered_map< uint32_t, std::set< uint32_t > >();
+    auto gimmickMap = std::unordered_map< uint32_t, InstanceObjectCache::GimmickRectPtr >();
+
+    auto& objCache = Common::Service< Sapphire::InstanceObjectCache >::ref();
+    auto teriTypeId = getTerritoryTypeId();
+
+    // build list of currently active gimmickrects
+    for( const auto& [ layoutId, playerIds ] : m_gimmickRectInsideMap )
+    {
+      newRects[ layoutId ] = {};
+      gimmickMap[ layoutId ] = objCache.getGimmickRect( teriTypeId, layoutId );
+    }
+
+    // build new list of active gimmick rects
+    for( const auto& [ playerId, pPlayer ] : m_playerMap )
+    {
+      auto gimmickRectsFound = objCache.getGimmickRectsAtPos( getTerritoryTypeId(), pPlayer->getPos() );
+
+      for( const auto& pGimmickRect : gimmickRectsFound )
+      {
+        newRects[ pGimmickRect->header.InstanceID ].insert( playerId );
+        gimmickMap[ pGimmickRect->header.InstanceID ] = pGimmickRect;
+      }
+    }
+
+    // compare new and old gimmick rect map, calling onExit/onEnter as appropriate
+    for( const auto& [ layoutId, playerIds ] : newRects )
+    {
+      const auto& oldList = m_gimmickRectInsideMap[ layoutId ];
+      const auto& newList = newRects[ layoutId ];
+
+      const auto& pGimmick = gimmickMap[ layoutId ];
+
+      // find entries a player is no longer inside
+      for( const auto& id : oldList )
+      {
+        // not found in new map but found in old one, call triggerOut
+        if( newList.count( id ) == 0 && oldList.count( id ) == 1 )
+        {
+          if( auto it = m_playerMap.find( id ); it != m_playerMap.end() )
+          {
+            // todo: pGimmick->triggerOut
+
+            Logger::info( "Player {} Left MapRange {}", id, layoutId );
+            scriptMgr.onExitMapRange( *this, *it->second, layoutId );
+          }
+        }
+      }
+
+      // find entries a player is now inside
+      for( const auto& id : newList )
+      {
+        // found in new map but not found in old one, call triggerIn
+        if( newList.count( id ) == 1 && oldList.count( id ) == 0 )
+        {
+          if( auto it = m_playerMap.find( id ); it != m_playerMap.end() )
+          {
+            // todo: pGimmick->triggerIn
+            
+            Logger::info( "Player {} Entered MapRange {}", id, layoutId );
+            scriptMgr.onEnterMapRange( *this, *it->second, layoutId );
+          }
+        }
+      }
+    }
+    m_gimmickRectInsideMap = newRects;
   }
 
   m_lastUpdate = tickCount;

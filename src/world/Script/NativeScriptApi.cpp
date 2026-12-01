@@ -289,6 +289,13 @@ namespace Sapphire::ScriptAPI
   {
   }
 
+  void ZoneScript::onEnterMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId )
+  {
+  }
+
+  void ZoneScript::onExitMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId )
+  {
+  }
 
   ///////////////////////////////////////////////////////////////////
 
@@ -348,12 +355,18 @@ namespace Sapphire::ScriptAPI
 
   void InstanceContentScript::onCustomVarChange( InstanceContent& instance, uint32_t var, uint64_t val )
   {
-
   }
 
   void InstanceContentScript::onActorDeath( InstanceContent& instance, Entity::Chara& chara )
   {
+  }
 
+  void InstanceContentScript::onEnterMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId )
+  {
+  }
+
+  void InstanceContentScript::onExitMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId )
+  {
   }
 
   ///////////////////////////////////////////////////////////////////
@@ -386,6 +399,14 @@ namespace Sapphire::ScriptAPI
 
   void QuestBattleScript::onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId,
                                             uint16_t param1, uint16_t param2 )
+  {
+  }
+
+  void QuestBattleScript::onEnterMapRange( QuestBattle& instance, Entity::Player& player, uint32_t layoutId )
+  {
+  }
+
+  void QuestBattleScript::onExitMapRange( QuestBattle& instance, Entity::Player& player, uint32_t layoutId )
   {
   }
 }

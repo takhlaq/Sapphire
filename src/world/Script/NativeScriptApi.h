@@ -504,6 +504,10 @@ namespace Sapphire::ScriptAPI
 
     virtual void onWithinRange( Entity::Player& player, uint32_t eventId, uint32_t param1, float x, float y, float z );
 
+    virtual void onEnterMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId );
+
+    virtual void onExitMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId );
+
     World::Manager::EventMgr& eventMgr()
     {
       return Common::Service< World::Manager::EventMgr >::ref();
@@ -567,6 +571,10 @@ namespace Sapphire::ScriptAPI
 
     virtual void onActorDeath( InstanceContent& instance, Entity::Chara& chara );
 
+    virtual void onEnterMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId );
+
+    virtual void onExitMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId );
+
     World::Manager::EventMgr& eventMgr()
     {
       return Common::Service< World::Manager::EventMgr >::ref();
@@ -603,6 +611,11 @@ namespace Sapphire::ScriptAPI
 
     virtual void onEnterTerritory( Sapphire::QuestBattle& instance, Sapphire::Entity::Player& player, uint32_t eventId,
                                    uint16_t param1, uint16_t param2 );
+
+    virtual void onEnterMapRange( Sapphire::QuestBattle& instance, Entity::Player& player, uint32_t layoutId );
+
+    virtual void onExitMapRange( Sapphire::QuestBattle& instance, Entity::Player& player, uint32_t layoutId );
+
 
     World::Manager::EventMgr& eventMgr()
     {

@@ -4,6 +4,7 @@
 #include <memory>
 #include <unordered_map>
 #include <map>
+#include <set>
 #include <Common.h>
 
 struct MapRangeEntry;
@@ -101,6 +102,30 @@ namespace Sapphire
       uint16_t m_territoryTypeId;
     };
 
+    // todo: these are from kawari, verify these types are the same for 3.35
+    enum GimmickRectTrigger : uint32_t
+    {
+      Unknown = 0,
+      Custcene = 1,
+      Jump = 8
+    };
+
+    struct GimmickRect
+    {
+      struct
+      {
+        uint32_t InstanceID;
+      } header;
+
+      EventRangePtr m_pEventRange;
+      uint32_t m_param0;
+      uint32_t m_param1;
+      GimmickRectTrigger m_triggerIn;
+      GimmickRectTrigger m_triggerOut;
+    };
+
+    using GimmickRectPtr = std::shared_ptr< GimmickRect >;
+
     InstanceObjectCache();
     ~InstanceObjectCache() = default;
 
@@ -123,6 +148,14 @@ namespace Sapphire
 
     SharedGroupPtr getSharedGroup( uint16_t zoneId, uint32_t instanceId );
 
+    std::set< MapRangePtr > getMapRangesAtPos( uint16_t zoneId, const Common::Vector3& pos );
+
+    std::set< EventRangePtr > getEventRangesAtPos( uint16_t zoneId, const Common::Vector3& pos );
+
+    std::set< GimmickRectPtr > getGimmickRectsAtPos( uint16_t zoneId, const Common::Vector3& pos );
+
+    GimmickRectPtr getGimmickRect( uint16_t zoneId, uint32_t instanceId );
+
   private:
     ObjectCache< MapRangeEntry > m_mapRangeCache;
     ObjectCache< ExitRangeEntry > m_exitRangeCache;
@@ -131,6 +164,8 @@ namespace Sapphire
     ObjectCache< EventNPCEntry > m_enpcCache;
     ObjectCache< EventRangeEntry > m_eventRangeCache;
     ObjectCache< SharedGroupEntry > m_sharedGroupCache;
+
+    ObjectCache< GimmickRect > m_gimmickRectCache;
 
     std::map< std::pair< uint16_t, uint32_t >, uint32_t > m_eobjBaseInstanceMap;
     std::shared_ptr< Framework > m_pFramework;

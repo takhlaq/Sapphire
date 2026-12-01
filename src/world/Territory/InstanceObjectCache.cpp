@@ -36,11 +36,14 @@ Sapphire::InstanceObjectCache::InstanceObjectCache()
       case eAssetType::EventObject:
       case eAssetType::EventNPC:
       case eAssetType::EventRange:
+      case eAssetType::GimmickRange:
         return true;
       default:
         return false;
     }
   };
+
+  auto gimmickRectExd = exdData.getRows< Excel::GimmickRect >();
 
   size_t scannedTerritoryCount = 0;
   size_t parsedTerritoryCount = 0;
@@ -89,6 +92,7 @@ Sapphire::InstanceObjectCache::InstanceObjectCache()
       }
     }
 
+    // populate some types with a pre-pass
     for( const auto& [ path, lgb ] : lgbFileMap )
     {
       if( !lgb )
@@ -107,11 +111,54 @@ Sapphire::InstanceObjectCache::InstanceObjectCache()
               m_sharedGroupCache.insert( id, pSharedGroup );
             }
             break;
+            case eAssetType::EventRange:
+            {
+              auto pEventRange = std::reinterpret_pointer_cast< EventRangeEntry >( pEntry );
+              m_eventRangeCache.insert( 0, pEventRange );
+              m_eventRangeCache.insert( id, pEventRange );
+
+
+              for( const auto& row : gimmickRectExd )
+              {
+                const auto& pGimRow = row.second;
+                if( pGimRow->data().LayoutId == pEntry->header.InstanceID )
+                {
+                  auto pGimmick = std::make_shared< Sapphire::InstanceObjectCache::GimmickRect >();
+                  pGimmick->m_pEventRange = pEventRange;
+                  pGimmick->header.InstanceID = pEventRange->header.InstanceID;
+                  pGimmick->m_param0 = pGimRow->data().Param0;
+                  pGimmick->m_param1 = pGimRow->data().Param1;
+                  pGimmick->m_triggerIn = static_cast< InstanceObjectCache::GimmickRectTrigger >( pGimRow->data().TriggerIn );
+                  pGimmick->m_triggerOut = static_cast< InstanceObjectCache::GimmickRectTrigger >( pGimRow->data().TriggerOut );
+
+                  m_gimmickRectCache.insert( id, pGimmick );
+                  break;
+                }
+              }
+              break;
+            }
+            default:
+              break;
+          }
+        }
+      }
+    }
+
+    for( const auto& [ path, lgb ] : lgbFileMap )
+    {
+      if( !lgb )
+        continue;
+
+      for( const auto& group : lgb->groups )
+      {
+        for( const auto& pEntry : group.entries )
+        {
+          switch( pEntry->getType() )
+          {
             case eAssetType::MapRange:
             {
               auto pMapRange = std::reinterpret_pointer_cast< MapRangeEntry >( pEntry );
               m_mapRangeCache.insert( id, pMapRange );
-
               break;
             }
             case eAssetType::ExitRange:
@@ -137,12 +184,6 @@ Sapphire::InstanceObjectCache::InstanceObjectCache()
             {
               auto pENpc = std::reinterpret_pointer_cast< EventNPCEntry >( pEntry );
               m_enpcCache.insert( id, pENpc );
-              break;
-            }
-            case eAssetType::EventRange:
-            {
-              auto pEventRange = std::reinterpret_pointer_cast< EventRangeEntry >( pEntry );
-              m_eventRangeCache.insert( 0, pEventRange );
               break;
             }
             default:
@@ -262,4 +303,145 @@ std::shared_ptr< Sapphire::InstanceObjectCache::PopRangeInfo > Sapphire::Instanc
 Sapphire::InstanceObjectCache::SharedGroupPtr Sapphire::InstanceObjectCache::getSharedGroup( uint16_t zoneId, uint32_t instanceId )
 {
   return m_sharedGroupCache.get( zoneId, instanceId );
+}
+
+std::set< Sapphire::InstanceObjectCache::MapRangePtr > Sapphire::InstanceObjectCache::getMapRangesAtPos( uint16_t zoneId, const Common::Vector3& pos )
+{
+  std::set< Sapphire::InstanceObjectCache::MapRangePtr > ret;
+
+  auto zoneRanges = m_mapRangeCache.getAll( zoneId );
+  if( !zoneRanges )
+    return ret;
+
+  for( const auto& [ id, pMapRange ]: *zoneRanges )
+  {
+    // todo: this is adapted from kawari, verify and support rotations
+    auto translation = pMapRange->header.Transformation.Translation;
+    auto scale = pMapRange->header.Transformation.Scale;
+    auto rot = pMapRange->header.Transformation.Rotation;
+
+    switch( pMapRange->header.triggerBoxType.triggerBoxShape )
+    {
+      case TriggerBoxShapeBox:
+      {
+        auto minX = translation.x - scale.x;
+        auto maxX = translation.x + scale.x;
+
+        auto minY = translation.y - scale.y;
+        auto maxY = translation.y + scale.y;
+
+        auto minZ = translation.z - scale.z;
+        auto maxZ = translation.z + scale.z;
+
+        if( pos.x >= minX && pos.x <= maxX &&
+            pos.y >= minY && pos.y <= maxY &&
+            pos.z >= minZ && pos.z <= maxZ )
+          ret.emplace( pMapRange );
+      }
+      break;
+      case TriggerBoxShapeCylinder:
+      {
+        // todo:
+
+        auto height = scale.y * 2.0f;
+        auto radius = scale.x;
+
+        auto dist = Common::Util::distance2D( translation.x, translation.z, pos.x, pos.z );
+        auto distY = std::fabs( translation.y - pos.y );
+
+        if( dist <= radius && distY <= height )
+          ret.emplace( pMapRange );
+      }
+      break;
+      default:
+        Logger::info( "InstanceObjectCache::getMapRangesAtPos: Unsupported TriggerBoxShape for Instance ID {}", pMapRange->header.InstanceID );
+        break;
+    }
+  }
+  return ret;
+}
+
+std::set< Sapphire::InstanceObjectCache::EventRangePtr > Sapphire::InstanceObjectCache::getEventRangesAtPos( uint16_t zoneId, const Common::Vector3& pos )
+{
+  std::set< Sapphire::InstanceObjectCache::EventRangePtr > ret;
+
+  auto zoneRanges = m_eventRangeCache.getAll( zoneId );
+  if( !zoneRanges )
+    return ret;
+
+  for( const auto& [ id, pEventRange ] : *zoneRanges )
+  {
+    // todo: this is adapted from kawari, verify and support rotations
+    auto translation = pEventRange->header.Transformation.Translation;
+    auto scale = pEventRange->header.Transformation.Scale;
+    auto rot = pEventRange->header.Transformation.Rotation;
+
+    switch( pEventRange->header.triggerBox.triggerBoxShape )
+    {
+      case TriggerBoxShapeBox:
+      {
+        auto minX = translation.x - scale.x;
+        auto maxX = translation.x + scale.x;
+
+        auto minY = translation.y - scale.y;
+        auto maxY = translation.y + scale.y;
+
+        auto minZ = translation.z - scale.z;
+        auto maxZ = translation.z + scale.z;
+
+        if( pos.x >= minX && pos.x <= maxX &&
+            pos.y >= minY && pos.y <= maxY &&
+            pos.z >= minZ && pos.z <= maxZ )
+          ret.emplace( pEventRange );
+      }
+      break;
+      case TriggerBoxShapeCylinder:
+      {
+        // todo:
+
+        auto height = scale.y * 2.0f;
+        auto radius = scale.x;
+
+        auto dist = Common::Util::distance2D( translation.x, translation.z, pos.x, pos.z );
+        auto distY = std::fabs( translation.y - pos.y );
+
+        if( dist <= radius && distY <= height )
+          ret.emplace( pEventRange );
+      }
+      break;
+      default:
+        Logger::info( "InstanceObjectCache::getEventRangesAtPos: Unsupported TriggerBoxShape for Instance ID {}", pEventRange->header.InstanceID );
+        break;
+    }
+  }
+  return ret;
+}
+
+std::set< Sapphire::InstanceObjectCache::GimmickRectPtr > Sapphire::InstanceObjectCache::getGimmickRectsAtPos( uint16_t zoneId, const Common::Vector3& pos )
+{
+  std::set< Sapphire::InstanceObjectCache::GimmickRectPtr > ret;
+
+  auto pCache = m_gimmickRectCache.getAll( zoneId );
+  if( !pCache )
+    return ret; 
+
+  auto mapRanges = getMapRangesAtPos( zoneId, pos );
+  auto eventRanges = getEventRangesAtPos( zoneId, pos );
+
+  for( const auto& pMapRange : mapRanges )
+    for( const auto& [ id, pGimmick ] : *pCache )
+      if( pMapRange->header.InstanceID == id )
+        ret.emplace( pGimmick );
+
+  for( const auto& pEventRange : eventRanges )
+    for( auto& [ id, pGimmick ] : *pCache )
+      if( pEventRange->header.InstanceID == id )
+        ret.emplace( pGimmick );
+
+  return ret;
+}
+
+Sapphire::InstanceObjectCache::GimmickRectPtr Sapphire::InstanceObjectCache::getGimmickRect( uint16_t zoneId, uint32_t instanceId )
+{
+  return m_gimmickRectCache.get( zoneId, instanceId );
 }
