@@ -709,7 +709,7 @@ public:
 
         eventMgr().eventStart( *pPlayer, pPlayer->getId(), instance.getDirectorId(), Event::EventHandler::GameProgress, 0, 0 );
         eventMgr().playScene( *pPlayer, instance.getDirectorId(), 3,
-                              HIDE_HOTBAR,
+                              CONDITION_CUTSCENE,
                               { CUTSCENE_DENN, 1, 1 },
                               [ pInstance ]( Entity::Player& player, const Event::SceneResult& result ) {
                                 if( pInstance && pInstance->getCustomVar( Variables::CurrEncounterId ) != ENCOUNTER_DENN )
