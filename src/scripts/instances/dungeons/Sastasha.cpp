@@ -697,12 +697,26 @@ public:
   void onEnterMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId ) override
   {
     // sastasha boss room layer instance object id
-    if( layoutId == 4069552 )
+    if( layoutId == 4069552 && instance.getCustomVar( Variables::CurrEncounterId ) != ENCOUNTER_DENN )
     {
-      auto pEncounter = instance.getEncounter( "Denn" );
-      if( pEncounter && pEncounter->getStatus() == EncounterStatus::UNINITIALIZED )
+      uint32_t CUTSCENE_DENN = 175;
+      auto pInstance = instance.getAsInstanceContent();
+      for( const auto& [ id, pPlayer ] : instance.getPlayers() )
       {
-        instance.setCustomVar( Variables::CurrEncounterId, ENCOUNTER_DENN );
+        // dont queue an event if they already have one active
+        if( pPlayer->hasCondition( Common::PlayerCondition::WatchingCutscene ) || pPlayer->hasCondition( Common::PlayerCondition::InNpcEvent ) )
+          continue;
+
+        eventMgr().eventStart( *pPlayer, pPlayer->getId(), instance.getDirectorId(), Event::EventHandler::GameProgress, 0, 0 );
+        eventMgr().playScene( *pPlayer, instance.getDirectorId(), 3,
+                              HIDE_HOTBAR,
+                              { CUTSCENE_DENN, 1, 1 },
+                              [ pInstance ]( Entity::Player& player, const Event::SceneResult& result ) {
+                                if( pInstance && pInstance->getCustomVar( Variables::CurrEncounterId ) != ENCOUNTER_DENN )
+                                {
+                                  pInstance->setCustomVar( Variables::CurrEncounterId, ENCOUNTER_DENN );
+                                }
+                              } );
       }
     }
     playerMgr().sendDebug( player, "Entered MapRange {}", layoutId );
