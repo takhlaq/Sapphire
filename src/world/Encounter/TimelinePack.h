@@ -43,6 +43,7 @@ namespace Sapphire::World::Encounter
     TimelinePackType m_type{ TimelinePackType::EncounterFight };
     std::vector< TimelineActor > m_timelineActors;
     std::string m_name;
+    std::string m_path;
 
     std::unordered_map< std::string, Selector > m_selectors;
     
@@ -59,11 +60,14 @@ namespace Sapphire::World::Encounter
 
     void endPause( uint64_t timeMs );
 
+    void setPath( std::string_view path );
+
   public:
     TimelinePack() {}
     TimelinePack( const TimelinePack& rhs ) :
       m_type( rhs.m_type ),
       m_name( rhs.m_name ),
+      m_path( rhs.m_path ),
       m_timelineActors( rhs.m_timelineActors ),
       m_selectors( rhs.m_selectors ),
       m_mechanicDefinitions( rhs.m_mechanicDefinitions ),
@@ -141,6 +145,10 @@ namespace Sapphire::World::Encounter
     void pauseUntil( uint64_t timeMs );
 
     void resume();
+
+    std::string_view getName() const;
+
+    std::string_view getPath() const;
 
     static TimeLinePackPtr createTimelinePack( const std::string& name );
   };

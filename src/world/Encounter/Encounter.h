@@ -223,6 +223,10 @@ namespace Sapphire::World::Encounter
     void setPos( const Common::Vector3& pos );
     Common::Vector3 getPos() const;
 
+    // use to hotswap timeline packs while preserving the encounter
+    void setTimelinePack( const std::string& path );
+    void setTimelinePack( TimelinePackPtr pTimelinePack );
+
     TimelinePackPtr getTimelinePack();
 
   protected:

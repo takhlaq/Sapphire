@@ -8,6 +8,7 @@
 #include <ExdCat.h>
 #include <Exd.h>
 
+#include <array>
 #include <algorithm>
 #include <execution>
 
@@ -121,15 +122,20 @@ Sapphire::InstanceObjectCache::InstanceObjectCache()
               for( const auto& row : gimmickRectExd )
               {
                 const auto& pGimRow = row.second;
-                if( pGimRow->data().LayoutId == pEntry->header.InstanceID )
+                const auto& rowData = pGimRow->data();
+                if( rowData.LayoutId == pEntry->header.InstanceID )
                 {
                   auto pGimmick = std::make_shared< Sapphire::InstanceObjectCache::GimmickRect >();
                   pGimmick->m_pEventRange = pEventRange;
                   pGimmick->header.InstanceID = pEventRange->header.InstanceID;
-                  pGimmick->m_param0 = pGimRow->data().Param0;
-                  pGimmick->m_param1 = pGimRow->data().Param1;
-                  pGimmick->m_triggerIn = static_cast< InstanceObjectCache::GimmickRectTrigger >( pGimRow->data().TriggerIn );
-                  pGimmick->m_triggerOut = static_cast< InstanceObjectCache::GimmickRectTrigger >( pGimRow->data().TriggerOut );
+
+                  for( auto i = 0; i < std::size( rowData.Param0 ); ++i )
+                  {
+                    pGimmick->m_param0[ i ] = rowData.Param0[ i ];
+                    pGimmick->m_param1[ i ] = rowData.Param1[ i ];
+                  }
+                  pGimmick->m_triggerIn = static_cast< InstanceObjectCache::GimmickRectTrigger >( rowData.TriggerIn );
+                  pGimmick->m_triggerOut = static_cast< InstanceObjectCache::GimmickRectTrigger >( rowData.TriggerOut );
 
                   m_gimmickRectCache.insert( id, pGimmick );
                   break;

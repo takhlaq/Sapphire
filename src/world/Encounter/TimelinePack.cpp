@@ -88,9 +88,9 @@ namespace Sapphire::World::Encounter
     };
 
     auto pack = std::make_shared< TimelinePack >();
-    std::string encounter_name( fmt::format( std::string( "data/encounterTimelines/{}.json" ), name ) );
+    std::string fileName( fmt::format( std::string( "data/encounterTimelines/{}.json" ), name ) );
 
-    std::fstream f( encounter_name );
+    std::fstream f( fileName );
 
     if( !f.is_open() )
       return nullptr;
@@ -362,6 +362,7 @@ namespace Sapphire::World::Encounter
       pack->addTimelineActor( actor.second );
 
     pack->setName( name );
+    pack->setPath( fileName );
     return pack;
   }
 
@@ -736,5 +737,20 @@ namespace Sapphire::World::Encounter
 
     const auto now = Common::Util::getTimeMs();
     endPause( now );
+  }
+
+  std::string_view TimelinePack::getName() const
+  {
+    return m_name;
+  }
+
+  std::string_view TimelinePack::getPath() const
+  {
+    return m_path;
+  }
+
+  void TimelinePack::setPath( std::string_view path )
+  {
+    m_path = path;
   }
 }// namespace Sapphire::Encounter

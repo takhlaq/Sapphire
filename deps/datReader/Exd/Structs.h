@@ -3955,11 +3955,10 @@ namespace Excel
   struct GimmickRect
   {
     uint32_t LayoutId;
-    uint32_t Param0;
-    uint32_t Param1;
+    uint32_t Param0[4];
+    uint32_t Param1[4];
     uint32_t TriggerIn;
     uint32_t TriggerOut;
-    int8_t padding0[2];
   };
 
   /* 363141 */

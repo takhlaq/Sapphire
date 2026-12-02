@@ -410,7 +410,7 @@ void Territory::removeActor( const Entity::GameObjectPtr& pActor )
   {
     // todo: remove status effects by flag zoning
     auto pChara = pActor->getAsChara();
-    pChara->removeSingleStatusEffectByFlag( Common::StatusEffectFlag::GroundTarget );
+    pChara->removeStatusEffectByFlag( Common::StatusEffectFlag::GroundTarget );
   }
 
   if( pActor->isPlayer() )
@@ -630,6 +630,11 @@ bool Territory::update( uint64_t tickCount )
       removeActor( pArea );
   }
 
+  // update encounters
+  for( const auto& [ name, pEncounter ] : m_encounters )
+    if( pEncounter->getStatus() != World::Encounter::EncounterStatus::UNINITIALIZED )
+      pEncounter->update( tickCount );
+
   // handle event range gimmick enter/exit
   {
     auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
@@ -669,7 +674,7 @@ bool Territory::update( uint64_t tickCount )
       // find entries a player is no longer inside
       for( const auto& id : oldList )
       {
-        // not found in new map but found in old one, call onExitMapRange
+        // not found in new map but found in old one, call onExitEventRange
         if( newList.count( id ) == 0 && oldList.count( id ) == 1 )
         {
           if( auto it = m_playerMap.find( id ); it != m_playerMap.end() )
@@ -685,7 +690,7 @@ bool Territory::update( uint64_t tickCount )
       // find entries a player is now inside
       for( const auto& id : newList )
       {
-        // found in new map but not found in old one, call onEnterMapRange
+        // found in new map but not found in old one, call onEnterEventRange
         if( newList.count( id ) == 1 && oldList.count( id ) == 0 )
         {
           if( auto it = m_playerMap.find( id ); it != m_playerMap.end() )
@@ -777,13 +782,14 @@ void Territory::updateSessions( uint64_t tickCount, bool changedWeather )
 {
   auto& server = Common::Service< World::WorldServer >::ref();
   // update sessions in this zone
-  for( auto it = m_playerMap.begin(); it != m_playerMap.end(); )
-  {
-    auto pPlayer = it->second;
 
+  auto tmpPlayers = m_playerMap;
+  for( const auto& [ id, pPlayer ] : tmpPlayers )
+  {
+    // todo: should this ever be possible?
     if( !pPlayer )
     {
-      it = m_playerMap.erase( it );
+      m_playerMap.erase( id );
       continue;
     }
 
@@ -792,7 +798,7 @@ void Territory::updateSessions( uint64_t tickCount, bool changedWeather )
     {
       Logger::debug( "[{}] removeActor( pPlayer );", pPlayer->getId() );
       removeActor( pPlayer );
-      return;
+      continue;
     }
 
     if( changedWeather )
@@ -811,10 +817,12 @@ void Territory::updateSessions( uint64_t tickCount, bool changedWeather )
     }
 
     // this session is not linked to this area anymore, remove it from zone session list
-    if( pPlayer->getTerritoryId() != getGuId() )
-      return;
-
-    ++it;
+    if( pPlayer->getTerritoryId() != m_guId || !pPlayer->isConnected() )
+    {
+      Logger::debug( "[{}] removeActor( pPlayer );", pPlayer->getId() );
+      removeActor( pPlayer );
+      continue;
+    }
   }
 }
 
@@ -1172,7 +1180,7 @@ void Territory::addEncounter( const std::string& name, World::Encounter::Encount
 {
   // todo: override option?
   if( m_encounters.find( name ) != m_encounters.end() )
-    Logger::debug( "Territory::addEncounter: Replacing counter by name {}", name );
+    Logger::debug( "Territory::addEncounter: Replacing Encounter by name {}", name );
 
   m_encounters[ name ] = pEncounter;
 }
@@ -1182,6 +1190,11 @@ World::Encounter::EncounterPtr Territory::getEncounter( const std::string& name 
   if( auto it = m_encounters.find( name ); it != m_encounters.end() )
     return it->second;
   return nullptr;
+}
+
+const std::unordered_map< std::string, World::Encounter::EncounterPtr >& Territory::getEncounters()
+{
+  return m_encounters;
 }
 
 Entity::BNpcPtr Territory::createBNpcFromLayoutId( uint32_t layoutId, uint32_t hp, Common::BNpcType bnpcType,

@@ -180,6 +180,9 @@ namespace Sapphire::World::Encounter
     auto dt = currTime - m_lastTick;
     auto dtRange = currTime - m_lastRangeTick;
 
+    if( m_status == EncounterStatus::UNINITIALIZED )
+      return;
+
     if( dtRange >= 1000 )
     {
       if( m_definition.shape == EncounterShape::CYLINDER )
@@ -224,8 +227,11 @@ namespace Sapphire::World::Encounter
         handleInRangeActors( inRange );
       }
     }
-    
-    m_pTimeline->update( currTime );
+
+    if( m_pTimeline )
+      m_pTimeline->update( currTime );
+    else
+      Logger::warn( "Encounter {} does not have Timeline", m_definition.key );
 
     // remove any players that have left the zone
     {
@@ -789,6 +795,36 @@ namespace Sapphire::World::Encounter
   Common::Vector3 Encounter::getPos() const
   {
     return m_position;
+  }
+
+  void Encounter::setTimelinePack( const std::string& path )
+  {
+    m_pTimeline = TimelinePack::createTimelinePack( path );
+
+    if( m_pTimeline )
+    {
+      m_pTimeline->setEncounter( shared_from_this() );
+      Logger::info( "Encounter::setTimelinePack {} set TimelinePack to {}", m_definition.key, path );
+    }
+    else
+    {
+      Logger::info( "Encounter::setTimelinePack {} unable to find Timeline by path: {}", m_definition.key, path );
+    }
+  }
+
+  void Encounter::setTimelinePack( TimelinePackPtr pTimelinePack )
+  {
+    m_pTimeline = pTimelinePack;
+
+    if( m_pTimeline )
+    {
+      m_pTimeline->setEncounter( shared_from_this() );
+      Logger::info( "Encounter::setTimelinePack {} set TimelinePack to {}", m_definition.key, m_pTimeline->getPath() );
+    }
+    else
+    {
+      Logger::info( "Encounter::setTimelinePack {} unset TimelinePack", m_definition.key );
+    }
   }
 
   TimelinePackPtr Encounter::getTimelinePack()

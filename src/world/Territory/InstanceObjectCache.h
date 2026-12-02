@@ -102,12 +102,20 @@ namespace Sapphire
       uint16_t m_territoryTypeId;
     };
 
-    // todo: these are from kawari, verify these types are the same for 3.35
     enum GimmickRectTrigger : uint32_t
     {
       Unknown = 0,
       Custcene = 1,
-      Jump = 8
+      TwoStepYesNo = 3,
+      // param0 PopRange, param1 LogMesage
+      DutyWarp = 6,
+      Unknown7 = 7,
+      // param0 GimmickJump, param1 PopRange/other
+      Jump = 8,
+      // GimmickRect row 1478 only, sits at x/z of wormhole effect
+      OzmaWormhole = 9,
+      // GimmickRect row 1499 only, sits below ozma main arena
+      OzmaFall = 10
     };
 
     struct GimmickRect
@@ -118,8 +126,8 @@ namespace Sapphire
       } header;
 
       EventRangePtr m_pEventRange;
-      uint32_t m_param0;
-      uint32_t m_param1;
+      uint32_t m_param0[ 4 ];
+      uint32_t m_param1[ 4 ];
       GimmickRectTrigger m_triggerIn;
       GimmickRectTrigger m_triggerOut;
     };

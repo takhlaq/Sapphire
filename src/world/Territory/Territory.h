@@ -231,6 +231,8 @@ namespace Sapphire
 
     World::Encounter::EncounterPtr getEncounter( const std::string& name );
 
+    const std::unordered_map< std::string, World::Encounter::EncounterPtr >& getEncounters();
+
     std::shared_ptr< Common::Navi::NaviProvider > getNaviProvider();
   };
 
