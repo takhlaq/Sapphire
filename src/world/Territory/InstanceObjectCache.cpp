@@ -425,13 +425,7 @@ std::set< Sapphire::InstanceObjectCache::GimmickRectPtr > Sapphire::InstanceObje
   if( !pCache )
     return ret; 
 
-  auto mapRanges = getMapRangesAtPos( zoneId, pos );
   auto eventRanges = getEventRangesAtPos( zoneId, pos );
-
-  for( const auto& pMapRange : mapRanges )
-    for( const auto& [ id, pGimmick ] : *pCache )
-      if( pMapRange->header.InstanceID == id )
-        ret.emplace( pGimmick );
 
   for( const auto& pEventRange : eventRanges )
     for( auto& [ id, pGimmick ] : *pCache )

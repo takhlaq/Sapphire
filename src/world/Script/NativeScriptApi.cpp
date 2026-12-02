@@ -58,11 +58,10 @@ namespace Sapphire::ScriptAPI
   }
 
   MechanicScriptDefinition::MechanicScriptDefinition(
-    std::string name, MechanicFactory factory,
-    std::initializer_list< MechanicFunctionDefinition > functions ) :
-    ScriptObject( mechanicScriptId( name ), typeid( MechanicScriptDefinition ).hash_code() ),
-    m_name( std::move( name ) ),
-    m_factory( factory )
+          std::string name, MechanicFactory factory,
+          std::initializer_list< MechanicFunctionDefinition > functions ) : ScriptObject( mechanicScriptId( name ), typeid( MechanicScriptDefinition ).hash_code() ),
+                                                                            m_name( std::move( name ) ),
+                                                                            m_factory( factory )
   {
     for( const auto& function : functions )
       m_functions.emplace( function.name, function.handler );
@@ -289,11 +288,19 @@ namespace Sapphire::ScriptAPI
   {
   }
 
-  void ZoneScript::onEnterMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId )
+  void ZoneScript::onEnterMapRange( Territory& teri, Entity::Player& player, const MapRangeEntry& mapRange )
   {
   }
 
-  void ZoneScript::onExitMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId )
+  void ZoneScript::onExitMapRange( Territory& teri, Entity::Player& player, const MapRangeEntry& mapRange )
+  {
+  }
+
+  void ZoneScript::onEnterEventRange( Territory& teri, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect )
+  {
+  }
+
+  void ZoneScript::onExitEventRange( Territory& teri, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect )
   {
   }
 
@@ -346,7 +353,6 @@ namespace Sapphire::ScriptAPI
 
   void InstanceContentScript::onDirectorFlagChange( InstanceContent& instance, uint8_t flag )
   {
-
   }
 
   void InstanceContentScript::onDirectorVarChange( InstanceContent& instance, uint8_t var, uint8_t val )
@@ -361,11 +367,19 @@ namespace Sapphire::ScriptAPI
   {
   }
 
-  void InstanceContentScript::onEnterMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId )
+  void InstanceContentScript::onEnterMapRange( InstanceContent& instance, Entity::Player& player, const MapRangeEntry& mapRange )
   {
   }
 
-  void InstanceContentScript::onExitMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId )
+  void InstanceContentScript::onExitMapRange( InstanceContent& instance, Entity::Player& player, const MapRangeEntry& mapRange )
+  {
+  }
+
+  void InstanceContentScript::onEnterEventRange( InstanceContent& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect )
+  {
+  }
+
+  void InstanceContentScript::onExitEventRange( InstanceContent& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect )
   {
   }
 
@@ -402,11 +416,19 @@ namespace Sapphire::ScriptAPI
   {
   }
 
-  void QuestBattleScript::onEnterMapRange( QuestBattle& instance, Entity::Player& player, uint32_t layoutId )
+  void QuestBattleScript::onEnterMapRange( QuestBattle& instance, Entity::Player& player, const MapRangeEntry& mapRange )
   {
   }
 
-  void QuestBattleScript::onExitMapRange( QuestBattle& instance, Entity::Player& player, uint32_t layoutId )
+  void QuestBattleScript::onExitMapRange( QuestBattle& instance, Entity::Player& player, const MapRangeEntry& mapRange )
+  {
+  }
+
+  void QuestBattleScript::onEnterEventRange( QuestBattle& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect )
+  {
+  }
+
+  void QuestBattleScript::onExitEventRange( QuestBattle& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect )
   {
   }
 }

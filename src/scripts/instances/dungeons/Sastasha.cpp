@@ -17,6 +17,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <datReader/DatCategories/bg/lgb.h>
+
 using namespace Sapphire;
 using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets;
@@ -694,10 +696,20 @@ public:
     }
   }
 
-  void onEnterMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId ) override
+  void onEnterMapRange( InstanceContent& instance, Entity::Player& player, const MapRangeEntry& mapRange ) override
+  {
+    playerMgr().sendDebug( player, "Exited MapRange {}", mapRange.header.InstanceID );
+  }
+
+  void onExitMapRange( InstanceContent& instance, Entity::Player& player, const MapRangeEntry& mapRange ) override
+  {
+    playerMgr().sendDebug( player, "Exited MapRange {}", mapRange.header.InstanceID );
+  }
+
+  void onEnterEventRange( InstanceContent& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect ) override
   {
     // sastasha boss room layer instance object id
-    if( layoutId == 4069552 && instance.getCustomVar( Variables::CurrEncounterId ) != ENCOUNTER_DENN )
+    if( gimmickRect.header.InstanceID == 4069552 && instance.getCustomVar( Variables::CurrEncounterId ) != ENCOUNTER_DENN )
     {
       uint32_t CUTSCENE_DENN = 175;
       auto pInstance = instance.getAsInstanceContent();
@@ -719,14 +731,13 @@ public:
                               } );
       }
     }
-    playerMgr().sendDebug( player, "Entered MapRange {}", layoutId );
+    playerMgr().sendDebug( player, "Entered EventRange {}", gimmickRect.header.InstanceID );
   }
 
-  void onExitMapRange( InstanceContent& instance, Entity::Player& player, uint32_t layoutId ) override
+  void onExitEventRange( InstanceContent& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect ) override
   {
-    playerMgr().sendDebug( player, "Exited MapRange {}", layoutId );
+    playerMgr().sendDebug( player, "Exited EventRange {}", gimmickRect.header.InstanceID );
   }
-
 };
 
 EXPOSE_SCRIPT( Sastasha );

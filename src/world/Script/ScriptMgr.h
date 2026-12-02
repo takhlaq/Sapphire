@@ -8,6 +8,7 @@
 #include <Common.h>
 #include <ForwardsCommon.h>
 #include "Territory/InstanceContent.h"
+#include "Territory/InstanceObjectCache.h"
 
 namespace Sapphire::Scripting
 {
@@ -150,9 +151,13 @@ namespace Sapphire::Scripting
 
     bool onDutyComplete( QuestBattle& instance, Entity::Player& player );
 
-    bool onEnterMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId );
+    bool onEnterMapRange( Territory& teri, Entity::Player& player, const MapRangeEntry& mapRange );
 
-    bool onExitMapRange( Territory& teri, Entity::Player& player, uint32_t layoutId );
+    bool onExitMapRange( Territory& teri, Entity::Player& player, const MapRangeEntry& mapRange );
+
+    bool onEnterEventRange( Territory& teri, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect );
+
+    bool onExitEventRange( Territory& teri, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect );
 
     bool loadDir( const std::string& dirname, std::set< std::string >& files, const std::string& ext );
 

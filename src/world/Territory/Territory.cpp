@@ -630,7 +630,7 @@ bool Territory::update( uint64_t tickCount )
       removeActor( pArea );
   }
 
-  // handle map range gimmick enter/exit
+  // handle event range gimmick enter/exit
   {
     auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
     auto newRects = std::unordered_map< uint32_t, std::set< uint32_t > >();
@@ -649,12 +649,12 @@ bool Territory::update( uint64_t tickCount )
     // build new list of active gimmick rects
     for( const auto& [ playerId, pPlayer ] : m_playerMap )
     {
-      auto gimmickRectsFound = objCache.getGimmickRectsAtPos( getTerritoryTypeId(), pPlayer->getPos() );
+      auto entriesAtPos = objCache.getGimmickRectsAtPos( getTerritoryTypeId(), pPlayer->getPos() );
 
-      for( const auto& pGimmickRect : gimmickRectsFound )
+      for( const auto& pEntry : entriesAtPos )
       {
-        newRects[ pGimmickRect->header.InstanceID ].insert( playerId );
-        gimmickMap[ pGimmickRect->header.InstanceID ] = pGimmickRect;
+        newRects[ pEntry->header.InstanceID ].insert( playerId );
+        gimmickMap[ pEntry->header.InstanceID ] = pEntry;
       }
     }
 
@@ -664,20 +664,20 @@ bool Territory::update( uint64_t tickCount )
       const auto& oldList = m_gimmickRectInsideMap[ layoutId ];
       const auto& newList = newRects[ layoutId ];
 
-      const auto& pGimmick = gimmickMap[ layoutId ];
+      const auto& pEntry = gimmickMap[ layoutId ];
 
       // find entries a player is no longer inside
       for( const auto& id : oldList )
       {
-        // not found in new map but found in old one, call triggerOut
+        // not found in new map but found in old one, call onExitMapRange
         if( newList.count( id ) == 0 && oldList.count( id ) == 1 )
         {
           if( auto it = m_playerMap.find( id ); it != m_playerMap.end() )
           {
             // todo: pGimmick->triggerOut
 
-            Logger::info( "Player {} Left MapRange {}", id, layoutId );
-            scriptMgr.onExitMapRange( *this, *it->second, layoutId );
+            Logger::info( "Player {} Left EventRange {}", id, layoutId );
+            scriptMgr.onExitEventRange( *this, *it->second, *pEntry );
           }
         }
       }
@@ -685,20 +685,87 @@ bool Territory::update( uint64_t tickCount )
       // find entries a player is now inside
       for( const auto& id : newList )
       {
-        // found in new map but not found in old one, call triggerIn
+        // found in new map but not found in old one, call onEnterMapRange
         if( newList.count( id ) == 1 && oldList.count( id ) == 0 )
         {
           if( auto it = m_playerMap.find( id ); it != m_playerMap.end() )
           {
             // todo: pGimmick->triggerIn
             
-            Logger::info( "Player {} Entered MapRange {}", id, layoutId );
-            scriptMgr.onEnterMapRange( *this, *it->second, layoutId );
+            Logger::info( "Player {} Entered EventRange {}", id, layoutId );
+            scriptMgr.onEnterEventRange( *this, *it->second, *pEntry );
           }
         }
       }
     }
     m_gimmickRectInsideMap = newRects;
+  }
+
+  // handle map range enter/exit
+  {
+    auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
+    auto newMap = std::unordered_map< uint32_t, std::set< uint32_t > >();
+    auto mapRangeMap = std::unordered_map< uint32_t, InstanceObjectCache::MapRangePtr >();
+
+    auto& objCache = Common::Service< Sapphire::InstanceObjectCache >::ref();
+    auto teriTypeId = getTerritoryTypeId();
+
+    // build list of currently active map ranges
+    for( const auto& [ layoutId, playerIds ] : m_mapRangeInsideMap )
+    {
+      newMap[ layoutId ] = {};
+      mapRangeMap[ layoutId ] = objCache.getMapRange( teriTypeId, layoutId );
+    }
+
+    // build new list of active map ranges
+    for( const auto& [ playerId, pPlayer ] : m_playerMap )
+    {
+      auto entriesAtPos = objCache.getMapRangesAtPos( getTerritoryTypeId(), pPlayer->getPos() );
+
+      for( const auto& pEntry : entriesAtPos )
+      {
+        newMap[ pEntry->header.InstanceID ].insert( playerId );
+        mapRangeMap[ pEntry->header.InstanceID ] = pEntry;
+      }
+    }
+
+    // compare new and old map, calling onExit/onEnter as appropriate
+    for( const auto& [ layoutId, playerIds ] : newMap )
+    {
+      const auto& oldList = m_mapRangeInsideMap[ layoutId ];
+      const auto& newList = newMap[ layoutId ];
+
+      const auto& pEntry = mapRangeMap[ layoutId ];
+
+      // find entries a player is no longer inside
+      for( const auto& id : oldList )
+      {
+        // not found in new map but found in old one, call onExitMapRange
+        if( newList.count( id ) == 0 && oldList.count( id ) == 1 )
+        {
+          if( auto it = m_playerMap.find( id ); it != m_playerMap.end() )
+          {
+            Logger::info( "Player {} Left MapRange {}", id, layoutId );
+            scriptMgr.onExitMapRange( *this, *it->second, *pEntry );
+          }
+        }
+      }
+
+      // find entries a player is now inside
+      for( const auto& id : newList )
+      {
+        // found in new map but not found in old one, call onEnterMapRange
+        if( newList.count( id ) == 1 && oldList.count( id ) == 0 )
+        {
+          if( auto it = m_playerMap.find( id ); it != m_playerMap.end() )
+          {
+            Logger::info( "Player {} Entered MapRange {}", id, layoutId );
+            scriptMgr.onEnterMapRange( *this, *it->second, *pEntry );
+          }
+        }
+      }
+    }
+    m_mapRangeInsideMap = newMap;
   }
 
   m_lastUpdate = tickCount;
